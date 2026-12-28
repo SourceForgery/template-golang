@@ -22,6 +22,9 @@ import (
 
 const defaultZipkinEndpoint = "http://localhost:9411/v1/traces"
 
+// ErrInvalidURL identifies a malformed endpoint without disclosing its contents.
+var ErrInvalidURL = errors.New("invalid --otlp-url")
+
 // Config identifies the application and selects its trace destination.
 type Config struct {
 	AppName  string
@@ -50,7 +53,7 @@ func (opts Config) exporter(ctx context.Context, stderr io.Writer) (sdk.SpanExpo
 		}
 		endpoint, err := url.Parse(target)
 		if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" {
-			return nil, errors.New("invalid OTLP URL")
+			return nil, ErrInvalidURL
 		}
 		if endpoint.Path == "" || endpoint.Path == "/" {
 			endpoint.Path = "/v1/traces"
@@ -69,6 +72,9 @@ func (opts Config) Run(ctx context.Context, command string, log zerolog.Logger, 
 		return run(ctx, log)
 	}
 	exporter, err := opts.exporter(ctx, stderr)
+	if errors.Is(err, ErrInvalidURL) {
+		return ErrInvalidURL
+	}
 	if err != nil {
 		return fmt.Errorf("cannot initialize %s tracing", opts.Exporter)
 	}

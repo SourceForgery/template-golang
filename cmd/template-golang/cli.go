@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"time"
@@ -106,6 +107,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 		if closeErr := opened.Closer.Close(); closeErr != nil {
 			return fail(1, closeErr)
 		}
+	}
+	if errors.Is(err, tracing.ErrInvalidURL) {
+		return fail(2, err)
 	}
 	if err != nil {
 		return fail(1, err)

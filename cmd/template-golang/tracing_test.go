@@ -43,9 +43,11 @@ func TestTraceOptions(t *testing.T) {
 	}
 	invoke(t, 2, "--trace-exporter=bad")
 	invoke(t, 2, "--trace-exporter=otlp", "--zipkin")
-	_, diag = invoke(t, 1, "--trace-exporter=otlp", "--otlp-url=secret")
-	if strings.Contains(diag, "secret") {
-		t.Fatal("endpoint leaked")
+	for _, exporter := range []string{"otlp", "zipkin"} {
+		_, diag = invoke(t, 2, "--trace-exporter="+exporter, "--otlp-url=secret")
+		if strings.Contains(diag, "secret") || !strings.Contains(diag, "--otlp-url") {
+			t.Fatalf("unexpected URL diagnostic: %q", diag)
+		}
 	}
 }
 
