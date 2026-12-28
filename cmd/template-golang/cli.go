@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"time"
 
 	"github.com/SourceForgery/template-golang/internal/logging"
+	"github.com/SourceForgery/template-golang/internal/tracing"
 	"github.com/alecthomas/kong"
 	"github.com/miekg/king"
 	"github.com/rs/zerolog"
@@ -22,7 +24,7 @@ var (
 type cli struct {
 	TraceExporter string           `default:"none" env:"OTEL_TRACES_EXPORTER" enum:"none,console,zipkin,otlp" help:"Trace exporter (none, console, zipkin or otlp)."`
 	Zipkin        bool             `help:"Shortcut for --trace-exporter=zipkin."`
-	ZipkinURL     string           `name:"zipkin-url" env:"ZIPKIN_OTLP_ENDPOINT" default:"http://localhost:9411/v1/traces" help:"Zipkin OTLP/HTTP trace URL."`
+	OTLPURL       string           `name:"otlp-url" help:"OTLP/HTTP trace URL. Leave empty for exporter defaults."`
 	Version       kong.VersionFlag `help:"Show the version and Git revision."`
 	Quiet         int              `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
 	Verbose       int              `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`
@@ -99,11 +101,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	if err != nil {
 		return fail(1, err)
 	}
-	err = opts.execute(ctx, parsed.Selected().Name, opened.Logger, stderr)
+	tracer := tracing.Config{AppName: appName, Version: version, Exporter: opts.TraceExporter, OTLPURL: opts.OTLPURL}
+	err = tracer.Run(ctx, parsed.Selected().Name, opened.Logger, stderr, opts.Example.execute)
 	if opened.Closer != nil {
 		if closeErr := opened.Closer.Close(); closeErr != nil {
 			return fail(1, closeErr)
 		}
+	}
+	if errors.Is(err, tracing.ErrInvalidURL) {
+		return fail(2, err)
 	}
 	if err != nil {
 		return fail(1, err)
