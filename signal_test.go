@@ -16,7 +16,7 @@ import (
 
 func TestSignals(t *testing.T) {
 	if os.Getenv("TEMPLATE_TEST_CHILD") == "1" {
-		os.Args = []string{appName, "-v", "example", "--delay=1m"}
+		os.Args = []string{appName, "-v", "--trace-exporter=console", "example", "--delay=1m"}
 		main()
 		return
 	}
@@ -46,10 +46,17 @@ func TestSignals(t *testing.T) {
 				cancel()
 				t.Fatalf("signal: %v (wait: %v)", err, cmd.Wait())
 			}
+			flushed := false
 			for scanner.Scan() {
+				if strings.Contains(scanner.Text(), "span=example") && strings.Contains(scanner.Text(), "status=Error") {
+					flushed = true
+				}
 				if strings.Contains(scanner.Text(), "example complete") {
 					t.Error("completed despite cancellation")
 				}
+			}
+			if !flushed {
+				t.Error("missing canceled span")
 			}
 			if err = scanner.Err(); err != nil {
 				t.Error(err)
