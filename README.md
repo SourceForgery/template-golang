@@ -18,18 +18,26 @@ Logs go to stderr by default. Repeat `-v` or `-q` to change verbosity. Choose `-
 
 ## Tracing
 
-Tracing defaults to `none`. Choose one exporter with `--trace-exporter` or `OTEL_TRACES_EXPORTER`. The explicit flag takes precedence. Help, version and completion do not start a tracer.
+Tracing defaults to `none`. Setting an endpoint alone does not enable export. Choose one exporter with `--trace-exporter` or `OTEL_TRACES_EXPORTER`. The explicit flag takes precedence. Help, version and completion do not start a tracer.
 
 ```sh
 bin/template-golang --trace-exporter=console example
-bin/template-golang --zipkin example
-bin/template-golang --trace-exporter=zipkin --zipkin-url=http://localhost:9411/v1/traces example
+bin/template-golang --trace-exporter=otlp example
+bin/template-golang --trace-exporter=otlp --otlp-url=http://localhost:4318/v1/traces example
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/template-golang --trace-exporter=otlp example
 ```
 
 - **Console** writes spans to stderr with IDs, duration, status and attributes. Command output stays on stdout.
-- **Zipkin** requires OTLP ingestion enabled on the server. `--zipkin` is shorthand for `--trace-exporter=zipkin` and sends OTLP/HTTP protobuf to `http://localhost:9411/v1/traces`. Set `--zipkin-url` or `ZIPKIN_OTLP_ENDPOINT` to override it. A bare host URL uses `/v1/traces`. This shortcut ignores generic OTLP headers. For authenticated endpoints use the OTLP option below.
-- **OTLP** uses HTTP/protobuf. Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` for a full URL including the trace path. Use the standard OTLP headers environment variables for authentication.
+- **OTLP** uses HTTP/protobuf. With an empty or omitted `--otlp-url`, the exporter selects its own endpoint.
+
+OTLP endpoint precedence, highest first
+
+1. `--otlp-url` accepts a full trace URL or adds `/v1/traces` to a bare origin.
+2. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` specifies the full trace URL.
+3. `OTEL_EXPORTER_OTLP_ENDPOINT` specifies a base URL. The SDK appends `/v1/traces`.
+4. Without either environment variable, the Go OTLP/HTTP exporter uses its own default (currently `https://localhost:4318/v1/traces`).
+
+The `--zipkin` shortcut and `--trace-exporter=zipkin` also accept `--otlp-url` and otherwise use local Zipkin. They ignore generic OTLP endpoints. Replace `--zipkin-url` with `--otlp-url`. To configure the destination through the environment, use the OTLP exporter and `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` instead of `ZIPKIN_OTLP_ENDPOINT`. Only environment-configured destinations inherit OTLP authentication headers.
 
 Set `OTEL_SERVICE_NAME` to override the service name. The command span records the command name without arguments. Zerolog includes `trace_id` and `span_id` while tracing is active. Shutdown allows up to three seconds for pending spans, including after cancellation. A delivery failure emits a warning and preserves the command exit code.
 

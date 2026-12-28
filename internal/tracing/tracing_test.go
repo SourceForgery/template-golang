@@ -39,3 +39,14 @@ func TestRunCanceledCommand(t *testing.T) {
 		})
 	}
 }
+
+func TestExporterDefaults(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+	if got := (Config{Exporter: "otlp"}).otlpEndpoint(); got != "" {
+		t.Errorf("expected SDK endpoint selection, got %q", got)
+	}
+	if got := (Config{Exporter: "zipkin"}).otlpEndpoint(); got != "http://localhost:9411/v1/traces" {
+		t.Errorf("unexpected Zipkin default %q", got)
+	}
+}
