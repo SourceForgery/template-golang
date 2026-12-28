@@ -14,12 +14,18 @@ import (
 
 const appName = "template-golang"
 
+var (
+	version  = "dev"
+	revision = "unknown"
+)
+
 type cli struct {
-	Quiet     int    `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
-	Verbose   int    `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`
-	LogOutput string `default:"stderr" help:"Log destination: stderr, stdout, or a file path."`
-	LogFormat string `default:"console" enum:"console,json" help:"Log format (console or json)."`
-	LogColor  string `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
+	Version   kong.VersionFlag `help:"Show the version and Git revision."`
+	Quiet     int              `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
+	Verbose   int              `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`
+	LogOutput string           `default:"stderr" help:"Log destination: stderr, stdout, or a file path."`
+	LogFormat string           `default:"console" enum:"console,json" help:"Log format (console or json)."`
+	LogColor  string           `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
 
 	Example    exampleCmd `cmd:"" help:"Demonstrate the configured log levels."`
 	Completion struct {
@@ -54,7 +60,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 		return code
 	}
 	var opts cli
-	parser, err := kong.New(&opts, kong.Name(appName), kong.Writers(stdout, stderr), kong.Exit(exit))
+	parser, err := kong.New(&opts, kong.Name(appName),
+		kong.Vars{"version": fmt.Sprintf("%s %s (%s)", appName, version, revision)},
+		kong.Writers(stdout, stderr), kong.Exit(exit))
 	if err != nil {
 		return fail(1, err)
 	}
