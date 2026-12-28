@@ -22,7 +22,7 @@ var (
 type cli struct {
 	TraceExporter string           `default:"none" env:"OTEL_TRACES_EXPORTER" enum:"none,console,zipkin,otlp" help:"Trace exporter (none, console, zipkin or otlp)."`
 	Zipkin        bool             `help:"Shortcut for --trace-exporter=zipkin."`
-	ZipkinURL     string           `name:"zipkin-url" env:"OTEL_EXPORTER_ZIPKIN_ENDPOINT" default:"http://localhost:9411/api/v2/spans" help:"Zipkin v2 spans URL."`
+	ZipkinURL     string           `name:"zipkin-url" env:"ZIPKIN_OTLP_ENDPOINT" default:"http://localhost:9411/v1/traces" help:"Zipkin OTLP/HTTP trace URL."`
 	Version       kong.VersionFlag `help:"Show the version and Git revision."`
 	Quiet         int              `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
 	Verbose       int              `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`

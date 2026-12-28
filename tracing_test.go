@@ -50,7 +50,7 @@ func TestTraceOptions(t *testing.T) {
 }
 
 func TestNetworkTraces(t *testing.T) {
-	for _, mode := range []string{"zipkin", "otlp"} {
+	for _, mode := range []string{"zipkin", "zipkin-env", "otlp"} {
 		t.Run(mode, func(t *testing.T) {
 			type request struct {
 				path string
@@ -67,18 +67,25 @@ func TestNetworkTraces(t *testing.T) {
 				default:
 					t.Error("extra export")
 				}
-				if mode == "zipkin" {
-					w.WriteHeader(http.StatusAccepted)
-					return
+				if r.Method != "POST" || r.Header.Get("Content-Type") != "application/x-protobuf" {
+					t.Error("expected OTLP HTTP protobuf")
+				}
+				if mode != "otlp" && r.Header.Get("Authorization") != "" {
+					t.Error("unrelated credentials forwarded")
 				}
 				w.Header().Set("Content-Type", "application/x-protobuf")
 				w.WriteHeader(http.StatusOK)
 			}))
 			defer server.Close()
 			args := []string{"--log-format=json"}
-			if mode == "zipkin" {
-				args = append(args, "--zipkin", "--zipkin-url="+server.URL+"/api/v2/spans")
-			} else {
+			t.Setenv("OTEL_EXPORTER_OTLP_HEADERS", "Authorization=unrelated")
+			switch mode {
+			case "zipkin":
+				args = append(args, "--zipkin", "--zipkin-url="+server.URL)
+			case "zipkin-env":
+				t.Setenv("ZIPKIN_OTLP_ENDPOINT", server.URL+"/v1/traces")
+				args = append(args, "--trace-exporter=zipkin")
+			default:
 				t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", server.URL)
 				args = append(args, "--trace-exporter=otlp")
 			}
@@ -93,24 +100,15 @@ func TestNetworkTraces(t *testing.T) {
 			default:
 				t.Fatal("trace not flushed")
 			}
-			var traceID, spanID, name string
-			if mode == "zipkin" {
-				var spans []struct{ TraceID, ID, Name string }
-				if req.path != "/api/v2/spans" || json.Unmarshal(req.data, &spans) != nil || len(spans) != 1 {
-					t.Fatalf("unexpected Zipkin request %s %s", req.path, req.data)
-				}
-				traceID, spanID, name = spans[0].TraceID, spans[0].ID, spans[0].Name
-			} else {
-				var batch collector.ExportTraceServiceRequest
-				if req.path != "/v1/traces" || proto.Unmarshal(req.data, &batch) != nil {
-					t.Fatal("invalid OTLP request")
-				}
-				if len(batch.ResourceSpans) != 1 || len(batch.ResourceSpans[0].ScopeSpans) != 1 || len(batch.ResourceSpans[0].ScopeSpans[0].Spans) != 1 {
-					t.Fatal("expected one span")
-				}
-				s := batch.ResourceSpans[0].ScopeSpans[0].Spans[0]
-				traceID, spanID, name = hex.EncodeToString(s.TraceId), hex.EncodeToString(s.SpanId), s.Name
+			var batch collector.ExportTraceServiceRequest
+			if req.path != "/v1/traces" || proto.Unmarshal(req.data, &batch) != nil {
+				t.Fatal("invalid OTLP request")
 			}
+			if len(batch.ResourceSpans) != 1 || len(batch.ResourceSpans[0].ScopeSpans) != 1 || len(batch.ResourceSpans[0].ScopeSpans[0].Spans) != 1 {
+				t.Fatal("expected one span")
+			}
+			s := batch.ResourceSpans[0].ScopeSpans[0].Spans[0]
+			traceID, spanID, name := hex.EncodeToString(s.TraceId), hex.EncodeToString(s.SpanId), s.Name
 			if name != "example" || len(traceID) != 32 || len(spanID) != 16 || traceID != log["trace_id"] || spanID != log["span_id"] {
 				t.Fatalf("mismatched span %s %s %s vs %v", name, traceID, spanID, log)
 			}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"sync/atomic"
 	"time"
@@ -23,7 +24,15 @@ func (opts cli) exporter(ctx context.Context, stderr io.Writer) (sdk.SpanExporte
 	case "console":
 		return consoleExporter{stderr}, nil
 	case "zipkin":
-		return zipkinExporter(opts.ZipkinURL)
+		endpoint, err := url.Parse(opts.ZipkinURL)
+		if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" {
+			return nil, errors.New("invalid Zipkin OTLP URL")
+		}
+		if endpoint.Path == "" || endpoint.Path == "/" {
+			endpoint.Path = "/v1/traces"
+		}
+		// Keep credentials for a configured OTLP collector off the Zipkin endpoint.
+		return otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(endpoint.String()), otlptracehttp.WithHeaders(map[string]string{}))
 	case "otlp":
 		return otlptracehttp.New(ctx)
 	default:

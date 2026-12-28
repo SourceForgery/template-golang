@@ -21,12 +21,12 @@ Tracing defaults to `none`. Choose one exporter with `--trace-exporter` or `OTEL
 ```sh
 bin/template-golang --trace-exporter=console example
 bin/template-golang --zipkin example
-bin/template-golang --trace-exporter=zipkin --zipkin-url=http://localhost:9411/api/v2/spans example
+bin/template-golang --trace-exporter=zipkin --zipkin-url=http://localhost:9411/v1/traces example
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/template-golang --trace-exporter=otlp example
 ```
 
 - **Console** writes spans to stderr with IDs, duration, status and attributes. Command output stays on stdout.
-- **Zipkin** sends native v2 JSON to the URL shown above. Override it with `--zipkin-url` or `OTEL_EXPORTER_ZIPKIN_ENDPOINT`. The shortcut `--zipkin` selects this exporter. The upstream Go Zipkin exporter is deprecated. Its adapter is isolated in `zipkin.go`.
+- **Zipkin** requires OTLP ingestion enabled on the server. `--zipkin` is shorthand for `--trace-exporter=zipkin` and sends OTLP/HTTP protobuf to `http://localhost:9411/v1/traces`. Set `--zipkin-url` or `ZIPKIN_OTLP_ENDPOINT` to override it. A bare host URL uses `/v1/traces`. This shortcut ignores generic OTLP headers. For authenticated endpoints use the OTLP option below.
 - **OTLP** uses HTTP/protobuf. Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` for a full URL including the trace path. Use the standard OTLP headers environment variables for authentication.
 
 Set `OTEL_SERVICE_NAME` to override the service name. The command span records the command name without arguments. Zerolog includes `trace_id` and `span_id` while tracing is active. Shutdown allows up to three seconds for pending spans, including after cancellation. A delivery failure emits a warning and preserves the command exit code.
