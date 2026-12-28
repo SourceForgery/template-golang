@@ -1,4 +1,5 @@
-package main
+// Package tracing instruments CLI commands with optional OpenTelemetry export.
+package tracing
 
 import (
 	"context"
@@ -19,8 +20,16 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-func (opts cli) exporter(ctx context.Context, stderr io.Writer) (sdk.SpanExporter, error) {
-	switch opts.TraceExporter {
+// Config identifies the application and selects its trace destination.
+type Config struct {
+	AppName   string
+	Version   string
+	Exporter  string
+	ZipkinURL string
+}
+
+func (opts Config) exporter(ctx context.Context, stderr io.Writer) (sdk.SpanExporter, error) {
+	switch opts.Exporter {
 	case "console":
 		return consoleExporter{stderr}, nil
 	case "zipkin":
@@ -40,28 +49,30 @@ func (opts cli) exporter(ctx context.Context, stderr io.Writer) (sdk.SpanExporte
 	}
 }
 
-func (opts cli) execute(ctx context.Context, command string, log zerolog.Logger, stderr io.Writer) error {
-	if opts.TraceExporter == "none" {
-		return opts.Example.execute(ctx, log)
+// Run traces a command and flushes its span even when ctx is canceled.
+// Pass only the command name, never arguments or credentials.
+func (opts Config) Run(ctx context.Context, command string, log zerolog.Logger, stderr io.Writer, run func(context.Context, zerolog.Logger) error) error {
+	if opts.Exporter == "none" {
+		return run(ctx, log)
 	}
 	exporter, err := opts.exporter(ctx, stderr)
 	if err != nil {
-		return fmt.Errorf("cannot initialize %s tracing", opts.TraceExporter)
+		return fmt.Errorf("cannot initialize %s tracing", opts.Exporter)
 	}
 	service := os.Getenv("OTEL_SERVICE_NAME")
 	if service == "" {
-		service = appName
+		service = opts.AppName
 	}
 	safe := &safeExporter{SpanExporter: exporter}
 	provider := sdk.NewTracerProvider(
-		sdk.WithResource(resource.NewSchemaless(attribute.String("service.name", service), attribute.String("service.version", version))),
+		sdk.WithResource(resource.NewSchemaless(attribute.String("service.name", service), attribute.String("service.version", opts.Version))),
 		sdk.WithBatcher(safe, sdk.WithExportTimeout(2*time.Second)),
 	)
 	// Only command names are safe to record. Arguments can contain credentials.
-	ctx, span := provider.Tracer(appName).Start(ctx, command, trace.WithNewRoot(), trace.WithAttributes(attribute.String("cli.command", command)))
+	ctx, span := provider.Tracer(opts.AppName).Start(ctx, command, trace.WithNewRoot(), trace.WithAttributes(attribute.String("cli.command", command)))
 	sc := span.SpanContext()
 	log = log.With().Str("trace_id", sc.TraceID().String()).Str("span_id", sc.SpanID().String()).Logger()
-	err = opts.Example.execute(ctx, log)
+	err = run(ctx, log)
 	if err != nil {
 		reason := "command failed"
 		if errors.Is(err, context.Canceled) {

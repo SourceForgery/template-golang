@@ -1,5 +1,7 @@
 # template-golang
 
+The entry point and CLI integration tests live in `cmd/template-golang/`. Run `go run ./cmd/template-golang --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 
 ## Try the example
@@ -41,11 +43,11 @@ Run the command for your shell after adding the build directory to PATH. For Zsh
 | Zsh | `source <(template-golang completion zsh)` |
 | Fish | `template-golang completion fish \| source` |
 
-King generates scripts from the Kong command model in `cli.go`. When adapting this template, update the module path, internal imports and appName together.
+King generates scripts from the Kong command model in `cmd/template-golang/cli.go`. When adapting this template, update the module path, internal imports, appName, command directory and build paths in Makefile and .github/scripts/release.sh together.
 
 ## Releases
 
-Run `make build` and `bin/template-golang --version` to see the development version and seven-character Git revision. A plain `go build` uses the fallback values `dev` and `unknown`.
+Run `make build` and `bin/template-golang --version` to see the development version and seven-character Git revision. A plain `go build ./cmd/template-golang` uses the fallback values `dev` and `unknown`.
 
 To rehearse a release locally on Linux, run `make release VERSION=v1.2.3`. This replaces `dist/` with six archives and a SHA256SUMS file. It requires Bash, Go, Git, tar, zip, unzip and sha256sum. No tag or release is created locally.
 

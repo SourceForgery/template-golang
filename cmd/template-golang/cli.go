@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SourceForgery/template-golang/internal/logging"
+	"github.com/SourceForgery/template-golang/internal/tracing"
 	"github.com/alecthomas/kong"
 	"github.com/miekg/king"
 	"github.com/rs/zerolog"
@@ -99,7 +100,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	if err != nil {
 		return fail(1, err)
 	}
-	err = opts.execute(ctx, parsed.Selected().Name, opened.Logger, stderr)
+	tracer := tracing.Config{AppName: appName, Version: version, Exporter: opts.TraceExporter, ZipkinURL: opts.ZipkinURL}
+	err = tracer.Run(ctx, parsed.Selected().Name, opened.Logger, stderr, opts.Example.execute)
 	if opened.Closer != nil {
 		if closeErr := opened.Closer.Close(); closeErr != nil {
 			return fail(1, closeErr)
