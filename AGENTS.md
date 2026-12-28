@@ -2,7 +2,7 @@
 
 ## Before pushing
 
-- Use the Go toolchain specified in `go.mod`. Run `make tools` if needed and put the Go binary directory on PATH.
+- Run `make tools` if needed and put the Go binary directory on PATH.
 - Run `make check` before pushing or uploading changes. It checks formatting, module tidiness, vet, lint, race tests with coverage, compilation and reachable vulnerabilities. Fix failures and rerun. Report any checks you could not run.
 - Review the diff and commit metadata for credentials, private data and unintended changes. Keep generated binaries and release archives out of Git.
 
