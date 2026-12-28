@@ -16,7 +16,7 @@
 
 ## CI and pull requests
 
-- Keep workflows under `.github/workflows/` and scripts under `.github/scripts/`. Read the Go version from `go.mod` and use floating major tags for GitHub Actions.
+- Keep workflows under `.github/workflows/` and scripts under `.github/scripts/`.
 - For packaging changes, rehearse with `make release VERSION=v1.2.3`. Verify checksums and the packaged version. Distinguish binaries you executed from those you only cross-compiled.
 - Open a focused pull request with test results, limitations and relevant before-and-after CLI output. Check CI before reporting success.
 - Leave merging, tagging and publishing to the maintainer unless explicitly requested.
