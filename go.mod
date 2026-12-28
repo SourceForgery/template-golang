@@ -1,8 +1,8 @@
 module github.com/SourceForgery/template-golang
 
-go 1.26
+go 1.27.0
 
-toolchain go1.26.2
+toolchain go1.27.5
 
 require (
 	github.com/alecthomas/kong v1.17.0
@@ -12,9 +12,12 @@ require (
 )
 
 require (
-	github.com/BurntSushi/toml v1.5.0 // indirect
-	github.com/gomarkdown/markdown v0.0.0-20250810172220-2e2c11897d1a // indirect
-	github.com/mattn/go-colorable v0.1.14 // indirect
-	github.com/mmarkdown/mmark/v2 v2.2.47 // indirect
-	golang.org/x/sys v0.36.0 // indirect
+	github.com/BurntSushi/toml v1.6.0 // indirect
+	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
+	github.com/alecthomas/repr v0.5.4 // indirect
+	github.com/dlclark/regexp2/v2 v2.18.0 // indirect
+	github.com/gomarkdown/markdown v0.0.0-20261227231109-59453900a357 // indirect
+	github.com/mattn/go-colorable v0.1.16 // indirect
+	github.com/mmarkdown/mmark/v2 v2.2.54 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
