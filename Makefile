@@ -31,7 +31,7 @@ vuln:
 check: fmt-check vet lint test build vuln
 
 tools:
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 	go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
 release:
