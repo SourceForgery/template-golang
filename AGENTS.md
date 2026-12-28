@@ -2,8 +2,6 @@
 
 ## Before pushing
 
-- Start from the intended base commit and preserve unrelated files and local edits. When using the GitHub API, update individual paths or build on the existing Git tree. Never reconstruct the repository from a partial file list.
-- Review the full diff and changed paths against the PR base, including hidden files. Check each deletion and rename against the task. Keep `.editorconfig` and `.gitattributes` intact unless the task calls for changing them.
 - Use the Go toolchain specified in `go.mod`. Run `make tools` if needed and put the Go binary directory on PATH.
 - Run `make check` before pushing or uploading changes. It checks formatting, module tidiness, vet, lint, race tests with coverage, compilation and reachable vulnerabilities. Fix failures and rerun. Report any checks you could not run.
 - Review the diff and commit metadata for credentials, private data and unintended changes. Keep generated binaries and release archives out of Git.
@@ -20,5 +18,5 @@
 
 - Keep workflows under `.github/workflows/` and scripts under `.github/scripts/`. Read the Go version from `go.mod` and use floating major tags for GitHub Actions.
 - For packaging changes, rehearse with `make release VERSION=v1.2.3`. Verify checksums and the packaged version. Distinguish binaries you executed from those you only cross-compiled.
-- Open a focused pull request with test results, limitations and relevant before-and-after CLI output. Verify the published file list against the intended changes and check CI before reporting success.
+- Open a focused pull request with test results, limitations and relevant before-and-after CLI output. Check CI before reporting success.
 - Leave merging, tagging and publishing to the maintainer unless explicitly requested.
