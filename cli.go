@@ -20,12 +20,15 @@ var (
 )
 
 type cli struct {
-	Version   kong.VersionFlag `help:"Show the version and Git revision."`
-	Quiet     int              `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
-	Verbose   int              `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`
-	LogOutput string           `default:"stderr" help:"Log destination: stderr, stdout, or a file path."`
-	LogFormat string           `default:"console" enum:"console,json" help:"Log format (console or json)."`
-	LogColor  string           `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
+	TraceExporter string           `default:"none" env:"OTEL_TRACES_EXPORTER" enum:"none,console,zipkin,otlp" help:"Trace exporter (none, console, zipkin or otlp)."`
+	Zipkin        bool             `help:"Shortcut for --trace-exporter=zipkin."`
+	ZipkinURL     string           `name:"zipkin-url" env:"OTEL_EXPORTER_ZIPKIN_ENDPOINT" default:"http://localhost:9411/api/v2/spans" help:"Zipkin v2 spans URL."`
+	Version       kong.VersionFlag `help:"Show the version and Git revision."`
+	Quiet         int              `short:"q" type:"counter" help:"Reduce log verbosity; repeatable."`
+	Verbose       int              `short:"v" type:"counter" help:"Increase log verbosity; repeatable."`
+	LogOutput     string           `default:"stderr" help:"Log destination: stderr, stdout, or a file path."`
+	LogFormat     string           `default:"console" enum:"console,json" help:"Log format (console or json)."`
+	LogColor      string           `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
 
 	Example    exampleCmd `cmd:"" help:"Demonstrate the configured log levels."`
 	Completion struct {
@@ -83,6 +86,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	default:
 		return fail(2, fmt.Errorf("unknown command"))
 	}
+	if opts.Zipkin {
+		if opts.TraceExporter != "none" && opts.TraceExporter != "zipkin" {
+			return fail(2, fmt.Errorf("--zipkin conflicts with --trace-exporter"))
+		}
+		opts.TraceExporter = "zipkin"
+	}
 	opened, err := logging.New(logging.Config{
 		Quiet: opts.Quiet, Verbose: opts.Verbose, Output: opts.LogOutput, Format: opts.LogFormat, Color: opts.LogColor,
 		Stdout: stdout, Stderr: stderr,
@@ -90,7 +99,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	if err != nil {
 		return fail(1, err)
 	}
-	err = opts.Example.execute(ctx, opened.Logger)
+	err = opts.execute(ctx, parsed.Selected().Name, opened.Logger, stderr)
 	if opened.Closer != nil {
 		if closeErr := opened.Closer.Close(); closeErr != nil {
 			return fail(1, closeErr)

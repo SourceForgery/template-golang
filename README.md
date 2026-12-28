@@ -14,6 +14,23 @@ Press Ctrl+C during the delay to cancel. On Unix, SIGINT exits with 130 and SIGT
 
 Logs go to stderr by default. Repeat `-v` or `-q` to change verbosity. Choose `--log-output` with stderr, stdout or a file path, `--log-format` with console or json, and `--log-color` with auto, always or never. A nonempty NO_COLOR disables color.
 
+## Tracing
+
+Tracing defaults to `none`. Choose one exporter with `--trace-exporter` or `OTEL_TRACES_EXPORTER`. The explicit flag takes precedence. Help, version and completion do not start a tracer.
+
+```sh
+bin/template-golang --trace-exporter=console example
+bin/template-golang --zipkin example
+bin/template-golang --trace-exporter=zipkin --zipkin-url=http://localhost:9411/api/v2/spans example
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/template-golang --trace-exporter=otlp example
+```
+
+- **Console** writes spans to stderr with IDs, duration, status and attributes. Command output stays on stdout.
+- **Zipkin** sends native v2 JSON to the URL shown above. Override it with `--zipkin-url` or `OTEL_EXPORTER_ZIPKIN_ENDPOINT`. The shortcut `--zipkin` selects this exporter. The upstream Go Zipkin exporter is deprecated. Its adapter is isolated in `zipkin.go`.
+- **OTLP** uses HTTP/protobuf. Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` for a full URL including the trace path. Use the standard OTLP headers environment variables for authentication.
+
+Set `OTEL_SERVICE_NAME` to override the service name. The command span records the command name without arguments. Zerolog includes `trace_id` and `span_id` while tracing is active. Shutdown allows up to three seconds for pending spans, including after cancellation. A delivery failure emits a warning and preserves the command exit code.
+
 ## Shell completion
 
 Run the command for your shell after adding the build directory to PATH. For Zsh, initialize completion with `autoload -Uz compinit && compinit` first if needed.
